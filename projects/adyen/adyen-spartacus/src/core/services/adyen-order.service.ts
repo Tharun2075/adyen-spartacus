@@ -156,6 +156,14 @@ export class AdyenOrderService extends OrderService {
     );
   }
 
+  /**
+   * Also clears the order number, so a later checkout cannot cancel the payment of this order.
+   */
+  override clearPlacedOrder(): void {
+    super.clearPlacedOrder();
+    this.placedOrderNumber$.next(undefined);
+  }
+
 
   static preparePlaceOrderRequest(paymentData: any, billingAddress?: BillingAddress, partialPaymentId?: string): PlaceOrderRequest {
     return {

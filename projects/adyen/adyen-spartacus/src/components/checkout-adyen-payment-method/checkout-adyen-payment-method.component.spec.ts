@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import { CheckoutAdyenPaymentMethodComponent } from './checkout-adyen-payment-method.component';
 import { ActivatedRoute } from '@angular/router';
 import { ActiveCartFacade, CartType, MultiCartFacade } from '@spartacus/cart/base/root';
 import { CheckoutDeliveryAddressFacade } from '@spartacus/checkout/base/root';
 import {
+  CommandService,
   EventService,
   GlobalMessageService,
   RoutingService,
@@ -22,10 +23,13 @@ import { CheckoutAdyenConfigurationService } from '../../core/services/checkout-
 import { AdyenOrderService } from '../../core/services/adyen-order.service';
 import { CheckoutAdyenConfigurationReloadEvent } from '../../core/events/checkout-adyen.events';
 import { Store, StoreModule } from '@ngrx/store';
+import { AdyenExpressOrderService } from '../../core/services/adyen-express-order.service';
+import { AdyenPartialPaymentService } from '../../core/services/adyen-partial-payment.service';
+import { AdyenPartialPaymentConnector } from '../../core/connectors/adyen-partial-payment.connector';
 import { AdyenAddressService } from '../../core/services/adyen-address.service';
 import { map } from 'rxjs/operators';
 import { AdyenConfigData } from '../../core/models/occ.config.models';
-import { Pipe, PipeTransform } from '@angular/core';
+import { ChangeDetectorRef, Pipe, PipeTransform } from '@angular/core';
 import { Component } from '@angular/core';
 
 @Pipe({ name: 'cxTranslate' })
@@ -227,5 +231,40 @@ describe('CheckoutAdyenPaymentMethodComponent', () => {
     const paymentData = {paymentMethod: {type: 'scheme'}};
 
     expect(component['preparePaymentData'](paymentData)).toBe(paymentData);
+  });
+});
+
+describe('CheckoutAdyenPaymentMethodComponent gift cards', () => {
+  it('should check the gift card balance again after an earlier checkout was completed', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        CheckoutAdyenPaymentMethodComponent,
+        AdyenPartialPaymentService,
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } },
+        { provide: ActiveCartFacade, useValue: { isGuestCart: () => of(true) } },
+        { provide: CheckoutDeliveryAddressFacade, useValue: { getDeliveryAddressState: () => EMPTY } },
+        { provide: CheckoutAdyenConfigurationService, useValue: { getCheckoutConfigurationState: () => EMPTY } },
+        { provide: EventService, useValue: { dispatch: () => {}, get: () => EMPTY } },
+        { provide: CommandService, useValue: { create: () => ({ execute: () => EMPTY }) } },
+        { provide: UserPaymentService, useValue: {} },
+        { provide: RoutingService, useValue: {} },
+        { provide: CheckoutStepService, useValue: {} },
+        { provide: AdyenExpressOrderService, useValue: {} },
+        { provide: UserIdService, useValue: {} },
+        { provide: MultiCartFacade, useValue: {} },
+        { provide: ChangeDetectorRef, useValue: {} },
+        { provide: AdyenPartialPaymentConnector, useValue: {} },
+        { provide: GlobalMessageService, useValue: {} },
+        { provide: TranslationService, useValue: {} },
+      ]
+    });
+    const partialPaymentService = TestBed.inject(AdyenPartialPaymentService);
+    const checkBalance = spyOn(partialPaymentService, 'checkGiftCardBalance').and.returnValue(EMPTY);
+    partialPaymentService.markPaymentCompleted();
+
+    TestBed.inject(CheckoutAdyenPaymentMethodComponent).ngOnInit();
+    partialPaymentService.handleBalanceCheck(() => {}, () => {}, {});
+
+    expect(checkBalance).toHaveBeenCalledTimes(1);
   });
 });

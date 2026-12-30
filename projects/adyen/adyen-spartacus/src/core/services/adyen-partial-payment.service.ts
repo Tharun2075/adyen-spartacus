@@ -246,6 +246,14 @@ export class AdyenPartialPaymentService {
   }
 
   /**
+   * Mark the start of a new payment, so balance and order checks
+   * are sent again after an earlier checkout was completed.
+   */
+  markPaymentStarted(): void {
+    this.paymentCompleted = false;
+  }
+
+  /**
    * Mark the payment as fully completed — prevents spurious balance/order
    * checks from the Dropin after the final card payment.
    * Call this BEFORE resetPaymentState() when the order is placed.

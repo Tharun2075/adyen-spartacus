@@ -206,6 +206,36 @@ describe('AdyenPartialPaymentService', () => {
     });
   });
 
+  describe('markPaymentStarted', () => {
+    const data = { paymentMethod: { type: 'giftcard' }, amount: { value: 1000, currency: 'EUR' } };
+
+    beforeEach(() => {
+      spyOn(service, 'checkGiftCardBalance').and.returnValue(of({} as GiftCardBalanceResponse));
+      spyOn(service, 'createPartialPaymentOrder').and.returnValue(of({} as PartialPaymentOrderResponse));
+      service.markPaymentCompleted();
+    });
+
+    it('should keep skipping balance and order checks after the payment was completed', () => {
+      service.resetPaymentState();
+
+      service.handleBalanceCheck(() => {}, () => {}, data);
+      service.handleOrderRequest(() => {}, () => {}, data);
+
+      expect(service.checkGiftCardBalance).not.toHaveBeenCalled();
+      expect(service.createPartialPaymentOrder).not.toHaveBeenCalled();
+    });
+
+    it('should send balance and order checks again for a new payment', () => {
+      service.markPaymentStarted();
+
+      service.handleBalanceCheck(() => {}, () => {}, data);
+      service.handleOrderRequest(() => {}, () => {}, data);
+
+      expect(service.checkGiftCardBalance).toHaveBeenCalledTimes(1);
+      expect(service.createPartialPaymentOrder).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('resetPaymentState', () => {
     it('should reset payment state to initial values', () => {
       service.resetPaymentState();

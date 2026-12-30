@@ -118,6 +118,7 @@ export class CheckoutAdyenPaymentMethodComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.sessionId = this.activatedRoute.snapshot.queryParamMap.get('sessionId') || '';
+    this.partialPaymentService.markPaymentStarted();
 
     this.eventService.dispatch(
       new CheckoutAdyenConfigurationReloadEvent()
